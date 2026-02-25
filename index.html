@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genset Fuel Monitoring System - Dashboard</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/9.1.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.1.0/firebase-database-compat.js"></script>
+  <!-- SheetJS for Excel Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+  <link rel="stylesheet" href="style.css?v=2.0" />
+</head>
+
+<body>
+  <header>
+    <div class="logo-area">
+      <i class="fa-solid fa-bars" id="btn-toggle-nav"
+        style="font-size: 1.5rem; cursor: pointer; display: none; margin-right: 15px;"></i>
+      <img src="Assets/logo.png" alt="Logo" id="logo-btn"
+        style="height: 40px; width: auto; margin-right: 10px; cursor: pointer;" title="Menu Navigasi">
+      <h1>Genset Fuel Monitoring System</h1>
+    </div>
+    <div class="user-area">
+      <!-- Device Selector Dropdown -->
+      <select id="device-select" style="
+          padding: 5px 10px; 
+          border-radius: 5px; 
+          border: 1px solid #ccc; 
+          margin-right: 15px; 
+          font-family: inherit;
+          font-size: 0.9rem;
+          background: white;
+          color: #333;
+          cursor: pointer;
+        ">
+        <option value="" disabled selected>Pilih Device...</option>
+      </select>
+      <i class="fa-regular fa-bell" style="font-size: 1.5rem; cursor: pointer"></i>
+    </div>
+  </header>
+
+  <div class="wrapper">
+    <div id="sidebar-overlay"></div>
+
+    <nav id="sidebar">
+      <button onclick="showPage('dashboard-global')" id="btn-dashboard-global" class="nav-item active">
+        <i class="fa-solid fa-layer-group"></i>
+        <span>Dashboard Global</span>
+      </button>
+      <button onclick="showPage('dashboard')" id="btn-dashboard" class="nav-item">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Dashboard</span>
+      </button>
+      <button onclick="showPage('riwayat')" id="btn-riwayat" class="nav-item">
+        <i class="fa-solid fa-file-lines"></i>
+        <span>Riwayat</span>
+      </button>
+      <button onclick="showPage('user')" id="btn-user" class="nav-item">
+        <i class="fa-solid fa-users"></i>
+        <span>Manajemen User</span>
+      </button>
+      <button onclick="showPage('config')" id="btn-config" class="nav-item">
+        <i class="fa-solid fa-gears"></i>
+        <span>Konfigurasi Alat</span>
+      </button>
+    </nav>
+
+    <main>
+      <div id="dashboard" class="page">
+        <div class="dashboard-header">
+          <h2 id="dashboard-heading">Dashboard</h2>
+          <span>Monitoring System</span>
+        </div>
+
+        <!-- ... content ... -->
+
+        <div class="cards-grid">
+          <div class="card">
+            <div class="card-title">Level Bahan Bakar Genset</div>
+            <div class="battery-container">
+              <div class="battery-shape">
+                <div id="battery-fill" class="battery-level"></div>
+              </div>
+              <div style="text-align: left">
+                <div class="percentage-text" id="perc-val">0%</div>
+                <div class="status-label">
+                  Status :
+                  <span id="status-text" class="status-val">Memuat...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Parameter Monitoring</div>
+            <div class="parameter-list">
+              <div class="param-item">
+                <span>Tinggi BBM <i class="fa-solid fa-chevron-right"></i></span>
+                <span id="p-tinggi">0 CM</span>
+              </div>
+              <div class="param-item">
+                <span>Volume BBM <i class="fa-solid fa-chevron-right"></i></span>
+                <span id="p-volume">0 L</span>
+              </div>
+              <div class="param-item">
+                <span>Estimasi Operasi <i class="fa-solid fa-chevron-right"></i></span>
+                <span id="p-estimasi">Calculating...</span>
+              </div>
+              <div class="param-item">
+                <span>Suhu <i class="fa-solid fa-chevron-right"></i></span>
+                <span id="p-suhu">-</span>
+              </div>
+              <div class="param-item">
+                <span>Tegangan <i class="fa-solid fa-chevron-right"></i></span>
+                <span id="p-tegangan">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="alert-bar">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          Level BBM <span id="alert-perc">0</span> % (Perlu Pengisian)
+        </div>
+      </div>
+
+      <div id="dashboard-global" class="page active">
+        <div class="dashboard-header">
+          <h2>Dashboard Global</h2>
+          <span>All Genset Overview</span>
+        </div>
+
+        <div id="global-cards-grid" class="cards-grid">
+          <!-- Cards will be injected here by JS -->
+          <p style="text-align:center; width: 100%; color: #666;">Memuat data global...</p>
+        </div>
+      </div>
+
+      <div id="riwayat" class="page">
+        <div class="dashboard-header">
+          <h2>Riwayat</h2>
+          <span>Operasional Genset</span>
+        </div>
+
+        <div class="filter-card">
+          <h3 style="
+                font-size: 1.1rem;
+                border-bottom: 2px solid #eee;
+                padding-bottom: 10px;
+              ">
+            Filter Tanggal
+          </h3>
+          <div class="filter-group">
+            <div>
+              <label>Start Date</label>
+              <input type="date" id="start-date" />
+            </div>
+            <div>
+              <label>End Date</label>
+              <input type="date" id="end-date" />
+            </div>
+            <button class="btn-red" id="btn-filter">
+              Filter
+              <i class="fa-solid fa-chevron-right" style="font-size: 0.8rem; margin-left: 5px"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3 style="font-size: 1.1rem">Data Riwayat Operasional</h3>
+          </div>
+          <div class="table-responsive table-scrollable" id="riwayat-container">
+            <table>
+              <thead>
+                <tr>
+                  <th class="admin-only-col check-col" style="white-space: nowrap;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="check-all-riwayat" onclick="toggleSelectAll('riwayat')">
+                      <span>Select All</span>
+                    </div>
+                  </th>
+                  <th>Tanggal</th>
+                  <th>Jam Nyala</th>
+                  <th>Durasi</th>
+                  <th>Konsumsi BBM</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="riwayat-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center;">Memuat data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="export-area">
+            <button class="btn-red" id="btn-export-riwayat" style="padding: 8px 20px; font-size: 0.9rem">
+              <i class="fa-solid fa-file-export" style="margin-right: 8px"></i>
+              Export Data
+            </button>
+            <button class="btn-bulk-delete" onclick="deleteSelected('riwayat')">
+              <i class="fa-solid fa-trash"></i> Hapus Terpilih
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card" style="margin-top: 30px;">
+          <div class="table-header">
+            <h3 style="font-size: 1.1rem;">Log Perubahan Bahan Bakar (Real-time)</h3>
+          </div>
+
+          <div class="table-responsive table-scrollable" id="logs-container">
+            <table>
+              <thead>
+                <tr>
+                  <th class="admin-only-col check-col" style="white-space: nowrap;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="check-all-logs" onclick="toggleSelectAll('logs')">
+                      <span>Select All</span>
+                    </div>
+                  </th>
+                  <th>Tanggal</th>
+                  <th>Jam</th>
+                  <th>Perubahan Volume</th>
+                  <th>Jenis Aktivitas</th>
+                  <th>Status Sensor</th>
+                </tr>
+              </thead>
+              <tbody id="log-table-body">
+                <!-- Data akan dimuat dari Firebase -->
+                <tr>
+                  <td colspan="5" style="text-align: center;">Memuat data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="export-area">
+            <button class="btn-red" id="btn-export-logs" style="padding: 8px 20px; font-size: 0.9rem;">
+              <i class="fa-solid fa-download" style="margin-right: 8px;"></i> Unduh Log
+            </button>
+            <button class="btn-bulk-delete" onclick="deleteSelected('logs')">
+              <i class="fa-solid fa-trash"></i> Hapus Terpilih
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HALAMAN MANAJEMEN USER -->
+      <div id="user" class="page">
+        <div class="dashboard-header">
+          <h2>Manajemen User</h2>
+          <span>Admin Area</span>
+        </div>
+
+        <div class="card" style="max-width: 500px; margin: 0 auto; margin-top: 50px;">
+          <div id="login-form">
+            <h3 style="text-align: center; margin-bottom: 20px;">Admin Login</h3>
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label>Username</label>
+              <input type="text" id="admin-user" class="input-full" placeholder="Enter username">
+            </div>
+            <div class="form-group" style="margin-bottom: 25px;">
+              <label>Password</label>
+              <input type="password" id="admin-pass" class="input-full" placeholder="Enter password">
+            </div>
+            <button class="btn-red" style="width: 100%;" onclick="adminLogin()">Login</button>
+          </div>
+
+          <div id="admin-dashboard" style="display: none; text-align: center;">
+            <i class="fa-solid fa-user-shield"
+              style="font-size: 3rem; color: var(--primary-red); margin-bottom: 15px;"></i>
+            <h3>Selamat Datang, Admin!</h3>
+            <p style="margin-bottom: 20px; color: #666;">Anda sekarang memiliki akses untuk menghapus data.</p>
+            <button class="btn-red" style="background: #333;" onclick="adminLogout()">Logout</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HALAMAN KONFIGURASI ALAT (BARU) -->
+      <div id="config" class="page">
+        <div class="dashboard-header">
+          <h2>Konfigurasi Alat</h2>
+          <span>Waiting Room & Provisioning</span>
+        </div>
+
+        <!-- Waiting Room Section -->
+        <h3 style="margin-bottom: 15px; color: #2c3e50; font-size: 1.25rem; font-weight: 700;">
+          <i class="fa-solid fa-satellite-dish" style="color: #f1c40f; margin-right: 10px;"></i>
+          New Devices Detected
+        </h3>
+        <div id="waiting-room-list" class="cards-grid" style="margin-bottom: 40px; min-height: 100px;">
+          <!-- Card Alat Pending akan muncul disini -->
+          <p style="color: #999; width: 100%;">Scanning for new devices...</p>
+        </div>
+
+        <!-- Devices List Table -->
+        <div class="table-card">
+          <div class="table-header">
+            <h3 style="font-size: 1.1rem"><i class="fa-solid fa-server"></i> Perangkat Terdaftar</h3>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Nama Device</th>
+                  <th>Tipe Genset</th>
+                  <th>Dimensi Tangki</th>
+                  <th>Konsumsi BBM</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="config-table-body">
+                <!-- List alat aktif -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL KONFIGURASI (POPUP) -->
+      <div id="config-modal" class="modal">
+        <div class="modal-content">
+          <div class="modal-header__new">
+            <h2>Configure Device: <span id="modal-device-id" style="color: #e74c3c;">GENSET_0</span></h2>
+          </div>
+
+          <form id="config-form" onsubmit="saveConfig(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Nama Device</label>
+                <input type="text" id="cfg-alias" class="input-full" placeholder="e.g. Genset Gudang A" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Tipe Genset</label>
+                <input list="genset-types" id="cfg-type" class="input-full"
+                  placeholder="Pilih atau ketik tipe genset...">
+                <datalist id="genset-types">
+                  <option value="PERKINS 3000">
+                  <option value="PERKINS 2000">
+                  <option value="VOLVO PENTA">
+                  <option value="CATERPILLAR">
+                  <option value="DEUTZ">
+                  <option value="PERKINS">
+                  <option value="PERIKNS">
+                </datalist>
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div>
+                <label class="form-label">Length (cm)</label>
+                <input type="number" id="cfg-length" class="input-full" required>
+              </div>
+              <div>
+                <label class="form-label">Width (cm)</label>
+                <input type="number" id="cfg-width" class="input-full" required>
+              </div>
+              <div>
+                <label class="form-label">Height (cm)</label>
+                <input type="number" id="cfg-height" class="input-full" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Engine Consumption (Liter/Hour)</label>
+              <input type="text" id="cfg-lph" class="input-full" placeholder="50" list="lph-options" required>
+              <datalist id="lph-options">
+                <option value="5L / Jam">
+                <option value="10L / Jam">
+                <option value="15L / Jam">
+                <option value="20L / Jam">
+                <option value="25L / Jam">
+                <option value="30L / Jam">
+                <option value="35L / Jam">
+                <option value="40L / Jam">
+                <option value="45L / Jam">
+                <option value="50L / Jam">
+                <option value="55L / Jam">
+                <option value="60L / Jam">
+                <option value="65L / Jam">
+                <option value="70L / Jam">
+                <option value="75L / Jam">
+                <option value="80L / Jam">
+                <option value="85L / Jam">
+                <option value="90L / Jam">
+                <option value="95L / Jam">
+                <option value="100L / Jam">
+                <option value="105L / Jam">
+                <option value="110L / Jam">
+                <option value="115L / Jam">
+                <option value="120L / Jam">
+                <option value="125L / Jam">
+                <option value="130L / Jam">
+                <option value="135L / Jam">
+                <option value="140L / Jam">
+                <option value="145L / Jam">
+                <option value="150L / Jam">
+              </datalist>
+              <small class="form-hint">Used for Start/Stop detection logic.</small>
+            </div>
+
+            <hr class="form-divider">
+
+            <div class="form-group">
+              <label class="section-title">WiFi Configuration (Optional)</label>
+              <div class="form-grid-2">
+                <input type="text" id="cfg-ssid" class="input-full" placeholder="SSID">
+                <input type="text" id="cfg-pass" class="input-full" placeholder="Password">
+              </div>
+            </div>
+
+            <!-- NETWORK STATUS READONLY -->
+            <div class="form-group" style="background: #f8f9fa; padding: 10px; border-radius: 5px; margin-top: 10px;">
+              <label class="section-title" style="margin-bottom: 8px;">Current Device Network Status</label>
+              <div class="form-grid-3">
+                <div>
+                  <label class="form-label" style="font-size: 0.8rem;">Connected SSID</label>
+                  <input type="text" id="stat-ssid" class="input-full" readonly
+                    style="background: #e9ecef; color: #555;">
+                </div>
+                <div>
+                  <label class="form-label" style="font-size: 0.8rem;">IP Address</label>
+                  <input type="text" id="stat-ip" class="input-full" readonly style="background: #e9ecef; color: #555;">
+                </div>
+                <div>
+                  <label class="form-label" style="font-size: 0.8rem;">Signal (RSSI)</label>
+                  <input type="text" id="stat-rssi" class="input-full" readonly
+                    style="background: #e9ecef; color: #555;">
+                </div>
+              </div>
+              <small id="stat-last-online"
+                style="display: block; margin-top: 5px; color: #888; font-size: 0.75rem; text-align: right;"></small>
+            </div>
+
+            <div class="form-group">
+              <label class="section-title">Ethernet Configuration</label>
+              <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                <input type="checkbox" id="cfg-eth-enable" style="margin-right: 8px;">
+                <label for="cfg-eth-enable" style="margin-right: 20px;">Enable (LAN8720)</label>
+
+                <input type="checkbox" id="cfg-eth-static" style="margin-right: 8px;" onchange="toggleStaticIP()">
+                <label for="cfg-eth-static">Use Static IP</label>
+              </div>
+
+              <div id="eth-static-fields"
+                style="display: none; padding: 10px; background: #f9f9f9; border-radius: 5px;">
+                <div class="form-grid-2">
+                  <div>
+                    <label class="form-label">IP Address</label>
+                    <input type="text" id="cfg-eth-ip" class="input-full" placeholder="192.168.1.200">
+                  </div>
+                  <div>
+                    <label class="form-label">Gateway</label>
+                    <input type="text" id="cfg-eth-gateway" class="input-full" placeholder="192.168.1.1">
+                  </div>
+                </div>
+                <div class="form-grid-3">
+                  <div>
+                    <label class="form-label">Subnet Mask</label>
+                    <input type="text" id="cfg-eth-subnet" class="input-full" placeholder="255.255.255.0">
+                  </div>
+                  <div>
+                    <label class="form-label">DNS 1</label>
+                    <input type="text" id="cfg-eth-dns1" class="input-full" placeholder="8.8.8.8">
+                  </div>
+                  <div>
+                    <label class="form-label">DNS 2</label>
+                    <input type="text" id="cfg-eth-dns2" class="input-full" placeholder="1.1.1.1">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="section-title">Telegram Notification (Optional)</label>
+              <input type="text" id="cfg-token" class="input-full" placeholder="Bot Token" style="margin-bottom: 10px;">
+              <input type="text" id="cfg-chatid" class="input-full" placeholder="Chat ID">
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn-cancel" onclick="closeConfigModal()">Cancel</button>
+              <button type="submit" class="btn-save">Save & Activate</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+  </div>
+
+  <script src="script.js?v=2.1"></script>
+</body>
+
+</html>
